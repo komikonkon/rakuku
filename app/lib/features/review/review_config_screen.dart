@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 /// S06 復習設定（プレースホルダ）。出題数/対象選択は次バッチ。

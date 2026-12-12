@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// S09 設定 / アカウント（プレースホルダ）。
 /// ログイン状態・Googleログイン（昇格）・各種設定は次バッチ。
