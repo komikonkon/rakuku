@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// S03 アイテム詳細（プレースホルダ）。解説・音声・操作は次バッチ。
 class ItemDetailScreen extends StatelessWidget {

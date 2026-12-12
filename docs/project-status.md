@@ -12,7 +12,10 @@
 
 ## 現在地
 
-**設計フェーズ完了 → フェーズ2（Flutter初期化）着手**
+**フェーズ2：ローカルでビルド・起動まで確認済み → 次はデータ層**（2026-12-12）
+
+- Flutter 3.50.3 で `flutter analyze` 指摘0・`flutter test` 通過・Android エミュレーターで起動確認（ホーム/復習/詳細の遷移、匿名サインイン）
+- アプリの API キーは **publishable（`sb_publishable_...`）に確定**
 
 ---
 
@@ -24,7 +27,7 @@
 - [x] RLS 有効化＋ポリシー（全テーブル）
 - [x] Data API 権限付与（GRANT：keepalive=anon SELECT / アプリ各テーブル=authenticated CRUD）
 - [x] keepalive テーブル＆日次ワークフロー稼働
-- [ ] **keepalive 恒久対策の有効化確認**：2026-08-06 に GitHub の「60日無活動」で自動停止していた（12-12 に再有効化）。自己再有効化＋45日ハートビート（専用ブランチ `keepalive/heartbeat`。main は PR 必須ルールのため）を追加し、作業ブランチ版で両ジョブ成功を確認済み。**PR #1 を main にマージして初めて cron に反映**
+- [x] **keepalive 恒久対策の有効化確認**（PR #1 マージ後、main で両ジョブ成功を確認済み）：2026-08-06 に GitHub の「60日無活動」で自動停止していた（12-12 に再有効化）。自己再有効化＋45日ハートビート（専用ブランチ `keepalive/heartbeat`。main は PR 必須ルールのため）を追加し、作業ブランチ版で両ジョブ成功を確認済み。**PR #1 を main にマージして初めて cron に反映**
 - [x] **Anonymous sign-ins 有効化**
 
 ### ⬜ 残タスク（漏らさない）
@@ -32,7 +35,7 @@
 - [ ] **#3 Google OAuth プロバイダ設定**（Google Cloud Console で Client ID/Secret 発行 → Supabase登録）— **認証画面実装時**
 - [ ] **Allow manual linking を ON**（Auth → Sign In/Providers）— **匿名→Google昇格（`linkIdentity`）実装時**。#3とセット
 - [ ] **#4 Edge Function `generate-explanation` をデプロイ ＋ Secret `ANTHROPIC_API_KEY`（必要なら `CLAUDE_MODEL`）**— **AI解説実装時（フェーズ3）**。IF設計: [edge-function-claude.md](./design/edge-function-claude.md)
-- [ ] （確認）アプリが使うAPIキーの確定（GRANT後に `sb_publishable_...` で通るか / だめなら Legacy anon JWT）— **Flutter接続実装時**
+- [x] アプリが使うAPIキーの確定 → **publishable（`sb_publishable_...`）で確定**（2026-12-12）。匿名サインイン＋`items` の INSERT/SELECT/UPDATE/DELETE が通ることを REST で確認し、アプリ起動時の匿名サインインも成功（`auth.users` に匿名ユーザー作成）。未ログイン（anon ロール）での `items` 参照は 401 で拒否＝想定どおり。Legacy anon JWT は keepalive ワークフロー用にのみ残す
 - [ ] （任意）`pg_uuidv7` 拡張を有効化（DB既定もv7に。未対応なら放置でOK＝クライアント生成で担保）
 
 ### 不要
@@ -45,7 +48,7 @@
 | フェーズ | 内容 | 状態 |
 |---|---|---|
 | 1. 基盤 | DBスキーマ・RLS・Supabase Auth(匿名)・keepalive | ✅ ほぼ完了（Google/Edgeは各実装段で） |
-| 2. アプリ骨組み | Flutter初期化・テーマ(ColorScheme)・supabase接続・データ層 | ▶ 進行中（バッチ1完了：雛形/テーマ/ルーティング/接続。次：データ層） |
+| 2. アプリ骨組み | Flutter初期化・テーマ(ColorScheme)・supabase接続・データ層 | ▶ 進行中（バッチ1完了＋ローカルビルド/起動確認済み。次：データ層） |
 | 3. 機能実装 | 保存→一覧→詳細(AI解説/TTS)→復習→ブックマーク→設定/認証昇格 | 未 |
 | 4. 仕上げ | テスト・CI・ベータ配信 | 未 |
 
@@ -58,8 +61,9 @@
 「**main維持＋作業ブランチ `claude/rakuku-app-requirements-CawyG` 運用**」に変更した。それに伴う事項：
 
 ### 要対応
-- [ ] **main へ作業ブランチを取り込む**：`claude/rakuku-app-requirements-CawyG`（最新）→ `main` を**常設PRでマージ**。これをしないと `main` が古いまま（現状 `project-status.md` 等が main 未反映）。
-- [ ] **常設PRの作成**（claude/... → main）。以降のpushもこのPRに集約し、区切りでMerge。
+- [x] **main へ作業ブランチを取り込む**：`claude/rakuku-app-requirements-CawyG`（最新）→ `main` を**常設PRでマージ**。これをしないと `main` が古いまま（現状 `project-status.md` 等が main 未反映）。
+- [x] **常設PRの作成**（PR #1 としてマージ済み）
+- [x] **ローカル移行後の運用を決定**：`main`・`develop` はリポジトリルールで PR 必須。作業は **短命の feature ブランチ → PR → main** で行う。`keepalive/heartbeat` は keepalive ワークフロー専用なので消さない
 - [ ] **プレビューURLの基準を main に**：共有用の githack/htmlpreview リンクは将来 `main` 参照に統一（例 `.../komikonkon/Rakuku/main/prototype/index.html`）。リポジトリ内にハードコードは無いので、次に共有する時に差し替えればよい。
 
 ### 確認済み・問題なし
@@ -80,10 +84,12 @@
 | ローカルDB | **Drift（SQLite, offline-first）** | ✅ 確定 |
 | ルーティング | **go_router** | ✅ 確定 |
 | Flutter作成 | ローカルで `flutter create .`（platformは各自生成・gitignore） | ✅ 確定 |
+| Material | **`material_ui`**（Flutter 3.47 で `flutter/material.dart` が非推奨になったため移行） | ✅ 確定 |
 
 ### フェーズ2 残タスク
 - [ ] データ層：Driftスキーマ（サーバと同型）＋モデル＋DAO
 - [ ] Repository（Item/Explanation/Review/Auth）＋ Supabase同期（LWW）
 - [ ] 各画面の実装（一覧→詳細→復習→ブックマーク→設定）
-- [ ] アプリが使うAPIキー確認（publishable で疎通するか）
+- [x] アプリが使うAPIキー確認 → publishable で確定
+- [x] ローカルでビルド・起動（Flutter 3.50.3。`material_ui` 移行・ルートのネスト化・ja ロケール。手順と注意は `app/README.md`）
 - [ ] （後で）プラットフォーム固有設定：STT/TTS権限・共有受け取り・ディープリンク（gitignore解除して個別コミット）

@@ -10,3 +10,6 @@ analyzer:
     - "**/*.g.dart"
     - "**/*.drift.dart"
     - "**/*.freezed.dart"
+    - build/**
+    - android/**
+    - ios/**

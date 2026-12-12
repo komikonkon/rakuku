@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 確定UIトークン（要件定義書 §「UIルック」: Indigo × ライトモード）。
 /// 出典: docs/requirements.md / prototype/index.html

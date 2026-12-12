@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// S04/S05 アイテム追加（手動・音声）（プレースホルダ）。
 class AddItemScreen extends StatelessWidget {
