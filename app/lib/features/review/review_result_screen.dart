@@ -11,9 +11,12 @@ class ReviewResultScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('結果')),
       body: Center(
-        child: OutlinedButton(
-          onPressed: () => context.goNamed('home'),
-          child: const Text('一覧に戻る'),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: OutlinedButton(
+            onPressed: () => context.goNamed('home'),
+            child: const Text('一覧に戻る'),
+          ),
         ),
       ),
     );

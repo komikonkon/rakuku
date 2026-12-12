@@ -10,9 +10,12 @@ class ReviewConfigScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('復習')),
       body: Center(
-        child: FilledButton(
-          onPressed: () => context.goNamed('reviewSession'),
-          child: const Text('復習を始める'),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: FilledButton(
+            onPressed: () => context.goNamed('reviewSession'),
+            child: const Text('復習を始める'),
+          ),
         ),
       ),
     );

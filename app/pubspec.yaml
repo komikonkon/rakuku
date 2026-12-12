@@ -11,9 +11,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Material UI（flutter/material.dart の後継。Flutter 3.47+）
+  material_ui: ^1.1.0
 
   # 状態管理 / DI
-  material_ui: ^1.1.0
   flutter_riverpod: ^2.6.1
   # ルーティング
   go_router: ^14.6.2

@@ -12,9 +12,12 @@ class ReviewSessionScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('1 / 10')),
       body: Center(
-        child: FilledButton(
-          onPressed: () => context.goNamed('reviewResult'),
-          child: const Text('結果へ（仮）'),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: FilledButton(
+            onPressed: () => context.goNamed('reviewResult'),
+            child: const Text('結果へ（仮）'),
+          ),
         ),
       ),
     );

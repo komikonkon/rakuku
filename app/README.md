@@ -19,13 +19,35 @@ flutter pub get
 # flutter pub upgrade --major-versions
 
 # 3) 接続情報を設定
-cp env.example.json env.json    # env.json に anon/publishable キーを記入
+cp env.example.json env.json    # SUPABASE_ANON_KEY に publishable キー（sb_publishable_...）を記入
 
-# 4) 実行
+# 4) 静的解析・テスト
+flutter analyze
+flutter test
+
+# 5) 実行
 flutter run --dart-define-from-file=env.json
 ```
 
 > 接続情報なしでも `flutter run`（dart-define なし）で起動でき、UIだけ確認できます（ホームに未設定バナーを表示）。
+
+### 確認済みの環境（2026-12-12）
+
+- Flutter 3.50.3 / Dart 3.14.3（Windows 11）
+- Android SDK＋**NDK 28.2.13676358**（Gradle が要求。sdkmanager で導入）
+- Windows の「開発者モード」ON（プラグインのシンボリックリンクに必要）
+- iOS は Mac が必要なので未確認
+
+### Android エミュレーターで動かすとき
+
+- Rakuku 用 AVD は `Rakuku`（Pixel 7 / API 35）。**ポートは 5554 以外を指定**（5554 は別アプリ用の常駐エミュレーターが前提で使用）
+- エミュレーターでは **Impeller で一部の文字が描画されない**（例: 太字の「を」「始」が抜ける）ため、`--no-enable-impeller` を付ける。実機では不要
+
+```bash
+emulator -avd Rakuku -port 5560 -no-snapshot-save
+flutter run -d emulator-5560 --dart-define-from-file=env.json --no-enable-impeller
+adb -s emulator-5560 emu kill   # 使い終わったら停止（メモリ節約）
+```
 
 ## ディレクトリ構成（予定）
 
