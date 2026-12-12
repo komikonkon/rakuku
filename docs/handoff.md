@@ -47,8 +47,8 @@
    - **keepalive の恒久対策は main に入って初めて有効**（cron は default branch で動くため）。
 2. **keepalive の動作確認**
    - Actions → Supabase Keepalive → Run workflow（main）。`ping` と `keep-workflow-alive` の両ジョブが成功すること。
-   - main の最終コミットが45日以上前なら、`.github/keepalive-heartbeat.txt` を更新するコミットが自動で入る（想定どおり）。
-   - 2026-12-12 時点で手動実行が **HTTP 526**（GitHubランナーからのみ。クラウド環境からは正常応答）。リトライを入れたので解消するか要確認。続く場合は `SUPABASE_URL` Secret の値と Supabase 側のステータスを確認。
+   - 2026-12-12 に作業ブランチ版で手動実行し **両ジョブ成功を確認済み**（ping 200/200、自己再有効化、専用ブランチ `keepalive/heartbeat` へのハートビートコミット）。マージ後は main 上でもう一度確認すれば十分。
+   - 同日朝の手動実行は HTTP 526 で失敗したが一時的なもので、リトライ追加後は成功。
 3. **Flutter をローカルで動かす**（`app/README.md` 参照）
    ```bash
    cd app
@@ -102,10 +102,13 @@
 
 ## 6. GitHub
 
+- リポジトリ名が **`komikonkon/rakuku`（小文字）** に変わっている（旧 `Rakuku` は GitHub がリダイレクト）。ローカルで clone する際は新しい名前で。
+- リポジトリルール **`main&develop`**：main と develop は **PR 経由でしか変更不可**・削除/force-push 禁止（admin はバイパス可）。develop ブランチ運用を想定しているなら、方針を `project-status.md` に記録すること。
 - Secrets：`SUPABASE_URL` / `SUPABASE_ANON_KEY`（Legacy anon JWT）
 - ワークフロー：`.github/workflows/supabase-keepalive.yml`
   - 毎日 06:00 UTC に Supabase へ ping（リトライ付き）
-  - 自分自身を再有効化 ＋ 45日無コミットならハートビートコミット（**60日無活動による自動停止の対策**。2026-08-06 に実際に停止していた）
+  - 自分自身を再有効化 ＋ リポジトリの最終pushから45日経っていたら、専用ブランチ **`keepalive/heartbeat`** にハートビートコミット（**60日無活動による自動停止の対策**。2026-08-06 に実際に停止していた）。このブランチは消さないこと（消しても次回自動で再作成される）
+  - 手動実行の `force_heartbeat` 入力で、日数に関係なくハートビートを試せる
   - ※ 定番の `gautamkrishnar/keepalive-workflow` は GitHub により無効化されていたため使わず自前実装
 
 ---
