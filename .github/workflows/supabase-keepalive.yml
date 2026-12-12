@@ -1,19 +1,26 @@
 name: Supabase Keepalive
 
-# Supabase の無料プロジェクトは「1週間アクセスが無い」と自動停止される。
-# それを避けるため、毎日 Supabase へ軽いリクエストを送って活動を発生させる。
+# 目的:
+#   1) Supabase 無料プロジェクトは「1週間アクセスが無い」と自動停止される。
+#      毎日 Supabase へ軽いリクエストを送って活動を発生させる。
+#   2) GitHub はリポジトリに60日間コミットが無いと、スケジュール実行のワークフローを
+#      自動停止する（2026-08 に実際に停止した）。それを防ぐため、
+#      - 毎回このワークフロー自身を再有効化し、
+#      - 最終コミットから45日経過していたらハートビートファイルを更新するコミットを作る。
 #
 # 注意:
-#  - スケジュール実行(cron)は「デフォルトブランチ上のワークフロー」しか動かない。
-#    実際に日次実行させるには、本ワークフローをデフォルトブランチへマージする必要がある。
-#  - GitHub はリポジトリが60日間無活動だとスケジュールを自動停止する。
-#  - 動作には Repository secrets に SUPABASE_URL と SUPABASE_ANON_KEY を設定すること。
+#  - スケジュール実行(cron)は「デフォルトブランチ(main)上のワークフロー」しか動かない。
+#  - Repository secrets に SUPABASE_URL と SUPABASE_ANON_KEY(Legacy anon JWT) が必要。
 
 on:
   schedule:
     # 毎日 06:00 UTC（= 15:00 JST）
     - cron: "0 6 * * *"
   workflow_dispatch: {}
+
+permissions:
+  contents: write   # ハートビートのコミット用
+  actions: write    # 自分自身の再有効化用
 
 jobs:
   ping:
@@ -31,19 +38,57 @@ jobs:
             exit 1
           fi
 
-          # 1) Auth ヘルスエンドポイント（活動として最低限のヒット）
+          # 一時的な 5xx（停止→復帰直後の 526 等）に備えてリトライする
+          RETRY=(--retry 5 --retry-delay 20 --retry-all-errors)
+
           echo "Pinging auth health endpoint..."
-          curl -fsS "${SUPABASE_URL}/auth/v1/health" \
+          curl -fsS "${RETRY[@]}" "${SUPABASE_URL}/auth/v1/health" \
             -H "apikey: ${SUPABASE_ANON_KEY}" \
             -o /dev/null -w "auth health: %{http_code}\n"
 
-          # 2) keepalive テーブルへ実クエリを投げ、DB活動を確実に発生させる
-          #    SUPABASE_ANON_KEY には Legacy anon キー(JWT, eyJ... )を設定すること。
-          #    新方式 Publishable キー(sb_publishable_...)は PostgREST が受け付けず 401 になる。
+          # keepalive テーブルへ実クエリを投げ、DB活動を確実に発生させる
+          # （Legacy anon JWT 前提。新方式 sb_publishable_... は Bearer で 401 になる）
           echo "Querying keepalive table to register DB activity..."
-          curl -fsS "${SUPABASE_URL}/rest/v1/keepalive?select=id&limit=1" \
+          curl -fsS "${RETRY[@]}" "${SUPABASE_URL}/rest/v1/keepalive?select=id&limit=1" \
             -H "apikey: ${SUPABASE_ANON_KEY}" \
             -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
             -o /dev/null -w "rest query: %{http_code}\n"
 
           echo "Keepalive ping complete."
+
+  keep-workflow-alive:
+    # Supabase への ping が失敗しても、ワークフローの延命は必ず行う
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.repository.default_branch }}
+      HEARTBEAT_PATH: .github/keepalive-heartbeat.txt
+      HEARTBEAT_AFTER_DAYS: "45"
+    steps:
+      - name: Re-enable this workflow
+        run: |
+          gh api -X PUT "repos/${REPO}/actions/workflows/supabase-keepalive.yml/enable"
+          echo "workflow re-enabled"
+
+      - name: Heartbeat commit if the repo has been quiet for too long
+        run: |
+          set -euo pipefail
+          last=$(gh api "repos/${REPO}/commits/${BRANCH}" --jq '.commit.committer.date')
+          age_days=$(( ( $(date -u +%s) - $(date -u -d "${last}" +%s) ) / 86400 ))
+          echo "last commit on ${BRANCH}: ${last} (${age_days} days ago)"
+
+          if [ "${age_days}" -lt "${HEARTBEAT_AFTER_DAYS}" ]; then
+            echo "recent activity exists; no heartbeat needed"
+            exit 0
+          fi
+
+          sha=$(gh api "repos/${REPO}/contents/${HEARTBEAT_PATH}?ref=${BRANCH}" --jq '.sha' 2>/dev/null || true)
+          content=$(printf 'last heartbeat: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" | base64 -w0)
+          args=(-X PUT "repos/${REPO}/contents/${HEARTBEAT_PATH}"
+                -f message="chore: keepalive heartbeat"
+                -f content="${content}"
+                -f branch="${BRANCH}")
+          if [ -n "${sha}" ]; then args+=(-f sha="${sha}"); fi
+          gh api "${args[@]}" --jq '.commit.sha'
+          echo "heartbeat committed"
