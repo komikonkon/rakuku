@@ -1,0 +1,7 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # 日時を ISO-8601 文字列（UTC）で保存。サーバの timestamptz と往復しやすく、精度も落ちない
+          store_date_time_values_as_text: true

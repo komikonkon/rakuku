@@ -87,7 +87,7 @@ flowchart TD
 | `ExplanationRepository` | 解説の取得・生成依頼・保存 | `getByItem(itemId)`, `generate(itemId)`（AiClient経由） |
 | `ReviewRepository` | 出題対象取得・結果保存 | `buildSession({count,bookmarkedOnly})`, `submitResult(ReviewResult)` |
 | `AuthRepository` | 匿名開始・Google昇格・状態 | `ensureAnonymous()`, `signInWithGoogle()`, `currentUser` |
-| `SyncService` | ローカル↔リモート同期（LWW） | `pushPending()`, `pullChanges()`, `onConnectivityRestored()` |
+| `SyncService` | ローカル↔リモート同期（LWW・墓石。[同期設計](./sync.md)） | `pushPending()`, `pullChanges()`, `onConnectivityRestored()` |
 
 ### 抽象クライアント（差し替え可能）
 | インターフェース | 実装（MVP） | 将来 |

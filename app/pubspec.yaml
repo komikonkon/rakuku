@@ -23,8 +23,8 @@ dependencies:
   # ローカルDB（offline-first）
   # drift 2.36+ は sqlite3 3.x（SQLite を同梱）を使うので sqlite3_flutter_libs は不要
   drift: ^2.36.0
-  path_provider: ^2.1.5
-  path: ^1.9.0
+  # DB ファイルの場所決め・オープンを肩代わり（path_provider 不要）
+  drift_flutter: ^0.3.1
   # UUIDv7（クライアント生成）
   uuid: ^4.5.1
   # 整形
