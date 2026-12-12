@@ -6,7 +6,10 @@ name: Supabase Keepalive
 #   2) GitHub はリポジトリに60日間コミットが無いと、スケジュール実行のワークフローを
 #      自動停止する（2026-08 に実際に停止した）。それを防ぐため、
 #      - 毎回このワークフロー自身を再有効化し、
-#      - 最終コミットから45日経過していたらハートビートファイルを更新するコミットを作る。
+#      - リポジトリの最終push(pushed_at)から45日経過していたら、専用ブランチ
+#        keepalive/heartbeat 上のハートビートファイルを更新するコミットを作る。
+#        （main/develop はリポジトリルールで直接更新不可のため専用ブランチを使う。
+#          どのブランチへのpushでもリポジトリの活動として扱われる）
 #
 # 注意:
 #  - スケジュール実行(cron)は「デフォルトブランチ(main)上のワークフロー」しか動かない。
@@ -16,10 +19,15 @@ on:
   schedule:
     # 毎日 06:00 UTC（= 15:00 JST）
     - cron: "0 6 * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      force_heartbeat:
+        description: "動作確認用: 経過日数に関係なくハートビートコミットを作る"
+        type: boolean
+        default: false
 
 permissions:
-  contents: write   # ハートビートのコミット用
+  contents: write   # ハートビート用ブランチへのコミット
   actions: write    # 自分自身の再有効化用
 
 jobs:
@@ -62,9 +70,11 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
-      BRANCH: ${{ github.event.repository.default_branch }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      HEARTBEAT_BRANCH: keepalive/heartbeat
       HEARTBEAT_PATH: .github/keepalive-heartbeat.txt
       HEARTBEAT_AFTER_DAYS: "45"
+      FORCE_HEARTBEAT: ${{ inputs.force_heartbeat || false }}
     steps:
       - name: Re-enable this workflow
         run: |
@@ -74,21 +84,29 @@ jobs:
       - name: Heartbeat commit if the repo has been quiet for too long
         run: |
           set -euo pipefail
-          last=$(gh api "repos/${REPO}/commits/${BRANCH}" --jq '.commit.committer.date')
+          last=$(gh api "repos/${REPO}" --jq '.pushed_at')
           age_days=$(( ( $(date -u +%s) - $(date -u -d "${last}" +%s) ) / 86400 ))
-          echo "last commit on ${BRANCH}: ${last} (${age_days} days ago)"
+          echo "last push to the repository: ${last} (${age_days} days ago)"
 
-          if [ "${age_days}" -lt "${HEARTBEAT_AFTER_DAYS}" ]; then
+          if [ "${age_days}" -lt "${HEARTBEAT_AFTER_DAYS}" ] && [ "${FORCE_HEARTBEAT}" != "true" ]; then
             echo "recent activity exists; no heartbeat needed"
             exit 0
           fi
 
-          sha=$(gh api "repos/${REPO}/contents/${HEARTBEAT_PATH}?ref=${BRANCH}" --jq '.sha' 2>/dev/null || true)
+          # 専用ブランチが無ければ default branch の先頭から作る
+          if ! gh api "repos/${REPO}/git/ref/heads/${HEARTBEAT_BRANCH}" >/dev/null 2>&1; then
+            base_sha=$(gh api "repos/${REPO}/git/ref/heads/${DEFAULT_BRANCH}" --jq '.object.sha')
+            gh api -X POST "repos/${REPO}/git/refs" \
+              -f ref="refs/heads/${HEARTBEAT_BRANCH}" -f sha="${base_sha}" >/dev/null
+            echo "created branch ${HEARTBEAT_BRANCH}"
+          fi
+
+          sha=$(gh api "repos/${REPO}/contents/${HEARTBEAT_PATH}?ref=${HEARTBEAT_BRANCH}" --jq '.sha' 2>/dev/null || true)
           content=$(printf 'last heartbeat: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" | base64 -w0)
           args=(-X PUT "repos/${REPO}/contents/${HEARTBEAT_PATH}"
                 -f message="chore: keepalive heartbeat"
                 -f content="${content}"
-                -f branch="${BRANCH}")
+                -f branch="${HEARTBEAT_BRANCH}")
           if [ -n "${sha}" ]; then args+=(-f sha="${sha}"); fi
           gh api "${args[@]}" --jq '.commit.sha'
-          echo "heartbeat committed"
+          echo "heartbeat committed to ${HEARTBEAT_BRANCH}"
