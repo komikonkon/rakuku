@@ -15,14 +15,14 @@ dependencies:
   material_ui: ^1.1.0
 
   # 状態管理 / DI
-  flutter_riverpod: ^2.6.1
+  flutter_riverpod: ^3.5.0
   # ルーティング
-  go_router: ^14.6.2
+  go_router: ^18.2.0
   # バックエンド（Auth / PostgREST / Edge Functions）
   supabase_flutter: ^2.8.4
   # ローカルDB（offline-first）
-  drift: ^2.23.1
-  sqlite3_flutter_libs: ^0.5.26
+  # drift 2.36+ は sqlite3 3.x（SQLite を同梱）を使うので sqlite3_flutter_libs は不要
+  drift: ^2.36.0
   path_provider: ^2.1.5
   path: ^1.9.0
   # UUIDv7（クライアント生成）
@@ -33,9 +33,9 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^5.0.0
+  flutter_lints: ^6.0.0
   build_runner: ^2.4.13
-  drift_dev: ^2.23.1
+  drift_dev: ^2.36.0
 
 flutter:
   uses-material-design: true
