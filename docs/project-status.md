@@ -87,6 +87,8 @@
 | Material | **`material_ui`**（Flutter 3.47 で `flutter/material.dart` が非推奨になったため移行） | ✅ 確定 |
 
 ### フェーズ2 残タスク
+- [x] 主要依存のメジャー更新（2026-12-12）：Riverpod 3.5 / go_router 18.2 / flutter_lints 6。drift を 2.36+（sqlite3 3.x が SQLite を同梱）に上げ、EOL の `sqlite3_flutter_libs` を削除
+- [ ] **削除の同期方式を決める**（サーバに `deleted_at` 墓石を追加する案Aを推奨 / 削除だけ即時送信する案B）— Drift スキーマ設計時
 - [ ] データ層：Driftスキーマ（サーバと同型）＋モデル＋DAO
 - [ ] Repository（Item/Explanation/Review/Auth）＋ Supabase同期（LWW）
 - [ ] 各画面の実装（一覧→詳細→復習→ブックマーク→設定）
