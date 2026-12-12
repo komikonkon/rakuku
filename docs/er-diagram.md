@@ -4,7 +4,7 @@
 > Supabase（PostgreSQL）上のスキーマを表す。図は GitHub 上で Mermaid として描画される。
 
 - **対象**: Rakuku MVP
-- **最終更新**: 2026-06-04
+- **最終更新**: 2026-12-12（items / collections に `deleted_at` を追加）
 - **関連**: [要件定義書](./requirements.md) ／ [システム構成図](./architecture.md)
 
 ---
@@ -31,6 +31,7 @@ erDiagram
         text        name          "単語帳名（MVPは既定1件）"
         timestamptz created_at
         timestamptz updated_at     "リネーム等で更新"
+        timestamptz deleted_at     "墓石（論理削除。nullable）"
     }
 
     ITEMS {
@@ -46,6 +47,7 @@ erDiagram
         text        gen_status    "new | generated | error"
         timestamptz created_at
         timestamptz updated_at
+        timestamptz deleted_at    "墓石（論理削除。nullable）"
     }
 
     EXPLANATIONS {
@@ -108,6 +110,7 @@ erDiagram
 - **FK制約とNOT NULLは独立**。FKは「値があれば参照先に存在する」ことのみ保証し、NULLは「関連なし」を表すため違反にならない。
 - **必須の関連は NOT NULL**：`items.user_id` / `explanations.item_id` / `audios.item_id` / `review_states.item_id` / `review_states.user_id` / `collections.user_id`。親が無い子は存在し得ない。
 - **任意の関連は nullable**：`items.collection_id` のみ（NULL=未分類/既定）。MVPは既定コレクション行を作らず、未指定保存を許す。
+- **アプリからの削除は墓石（論理削除）**：items / collections は `deleted_at` を立てるだけで行は消さない（オフライン同期で他端末に削除を伝えるため。[同期設計](./design/sync.md)）。下記の ON DELETE は、アカウント削除などの物理削除時の挙動。
 - **削除時の挙動**：`items.collection_id` は `ON DELETE SET NULL`（コレクション削除でアイテムは未分類化、消えない）。必須FKは `ON DELETE CASCADE`（親アイテム削除で解説・音声・学習状態も削除）。
 
 ---

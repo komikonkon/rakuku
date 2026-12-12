@@ -88,8 +88,9 @@
 
 ### フェーズ2 残タスク
 - [x] 主要依存のメジャー更新（2026-12-12）：Riverpod 3.5 / go_router 18.2 / flutter_lints 6。drift を 2.36+（sqlite3 3.x が SQLite を同梱）に上げ、EOL の `sqlite3_flutter_libs` を削除
-- [ ] **削除の同期方式を決める**（サーバに `deleted_at` 墓石を追加する案Aを推奨 / 削除だけ即時送信する案B）— Drift スキーマ設計時
-- [ ] データ層：Driftスキーマ（サーバと同型）＋モデル＋DAO
+- [x] **削除の同期方式を決定 → 案A（墓石 `deleted_at`）**（2026-12-12）。設計: [sync.md](./design/sync.md)
+- [ ] **マイグレーション `20261212120000_soft_delete.sql` を Supabase に適用**（items / collections に `deleted_at`、差分 pull 用インデックス）— 同期実装の前までに
+- [x] データ層：Driftスキーマ（サーバと同型＋同期用列）＋列挙型＋DAO＋テスト（2026-12-12）
 - [ ] Repository（Item/Explanation/Review/Auth）＋ Supabase同期（LWW）
 - [ ] 各画面の実装（一覧→詳細→復習→ブックマーク→設定）
 - [x] アプリが使うAPIキー確認 → publishable で確定

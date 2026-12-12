@@ -13,8 +13,9 @@ cd app
 # 1) プラットフォームフォルダを生成（既存の lib/ と pubspec.yaml はそのまま使われる）
 flutter create . --org com.rakuku --project-name rakuku --platforms=android,ios
 
-# 2) 依存解決
+# 2) 依存解決＋コード生成（Drift の *.g.dart は gitignore 済みなので各自生成）
 flutter pub get
+dart run build_runner build
 # 解決に失敗したら:
 # flutter pub upgrade --major-versions
 
@@ -56,8 +57,10 @@ lib/
   main.dart            # 起動・Supabase初期化・匿名サインイン
   app/                 # テーマ(ColorScheme)・ルーティング・アプリ本体
   core/                # 環境変数など共通
-  domain/              # モデル・復習ロジック（次バッチ）
-  data/                # Drift / Supabase / Repository（次バッチ）
+  domain/models/       # 列挙型（サーバと同じ文字列）・値クラス
+  data/local/          # Drift：テーブル・DB・DAO（同期設計は docs/design/sync.md）
+  data/remote/         # Supabase DataSource（次バッチ）
+  data/repositories/   # Repository（次バッチ）
   features/            # 画面（home/detail/add/review/settings）
 ```
 
@@ -67,7 +70,8 @@ lib/
 - [x] テーマ（確定トークン Indigo×ライト → `ColorScheme`）
 - [x] ルーティング（go_router、S02〜S09の骨組み）
 - [x] Supabase 初期化＋匿名サインイン起動
-- [ ] データ層（Drift・モデル・Repository）← 次バッチ
+- [x] ローカル DB（Drift のテーブル・DAO・テスト）
+- [ ] Repository・Supabase 同期 ← 次バッチ
 - [ ] 各画面の中身（一覧→詳細→復習→…）
 
 詳細な残タスクは [`../docs/project-status.md`](../docs/project-status.md)。
