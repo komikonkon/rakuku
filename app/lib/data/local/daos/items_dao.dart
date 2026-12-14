@@ -23,6 +23,26 @@ class ItemsDao extends DatabaseAccessor<AppDatabase> with _$ItemsDaoMixin {
     return query.watch();
   }
 
+  /// 一覧（新しい順）を学習状態つきで。学習状態がまだ無い行（同期の途中など）は null。
+  Stream<List<(ItemRow, ReviewStateRow?)>> watchItemsWithReview({
+    bool bookmarkedOnly = false,
+  }) {
+    final query = select(items).join([
+      leftOuterJoin(reviewStates, reviewStates.itemId.equalsExp(items.itemId)),
+    ])
+      ..where(items.deletedAt.isNull())
+      ..orderBy([OrderingTerm.desc(items.createdAt)]);
+    if (bookmarkedOnly) {
+      query.where(items.isBookmarked.equals(true));
+    }
+    return query.watch().map(
+          (rows) => [
+            for (final r in rows)
+              (r.readTable(items), r.readTableOrNull(reviewStates)),
+          ],
+        );
+  }
+
   /// 1件取得（削除済みは null）。
   Future<ItemRow?> findById(String itemId) => (select(items)
         ..where((t) => t.itemId.equals(itemId) & t.deletedAt.isNull()))

@@ -46,13 +46,11 @@ void main() {
 
     test('列挙型はサーバと同じ文字列で保存される', () async {
       final item = await save('serendipity', type: ItemType.word);
-      final row = await db
-          .customSelect(
-            'SELECT i.item_type, i.gen_status, r.status FROM items i '
-            'JOIN review_states r ON r.item_id = i.item_id WHERE i.item_id = ?',
-            variables: [Variable.withString(item.itemId)],
-          )
-          .getSingle();
+      final row = await db.customSelect(
+        'SELECT i.item_type, i.gen_status, r.status FROM items i '
+        'JOIN review_states r ON r.item_id = i.item_id WHERE i.item_id = ?',
+        variables: [Variable.withString(item.itemId)],
+      ).getSingle();
       expect(row.read<String>('item_type'), 'word');
       expect(row.read<String>('gen_status'), 'new');
       expect(row.read<String>('status'), 'not_reviewed');
@@ -143,7 +141,8 @@ void main() {
             explanationId: id,
             itemId: item.itemId,
             meaning: Value(meaning),
-            examples: const Value([ExampleSentence(en: 'You hit it.', ja: 'その通り。')]),
+            examples:
+                const Value([ExampleSentence(en: 'You hit it.', ja: 'その通り。')]),
             createdAt: clock,
             updatedAt: clock,
           );

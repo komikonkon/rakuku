@@ -54,13 +54,14 @@ adb -s emulator-5560 emu kill   # 使い終わったら停止（メモリ節約�
 
 ```
 lib/
-  main.dart            # 起動・Supabase初期化・匿名サインイン
+  main.dart            # 起動・Supabase初期化
   app/                 # テーマ(ColorScheme)・ルーティング・アプリ本体
   core/                # 環境変数など共通
   domain/models/       # 列挙型（サーバと同じ文字列）・値クラス
   data/local/          # Drift：テーブル・DB・DAO（同期設計は docs/design/sync.md）
-  data/remote/         # Supabase DataSource（次バッチ）
-  data/repositories/   # Repository（次バッチ）
+  data/remote/         # Supabase との送受信（SyncRemote）
+  data/sync/           # 同期（SyncService：push/pull・LWW、SyncController：実行窓口）
+  data/repositories/   # Repository（ItemRepository）
   features/            # 画面（home/detail/add/review/settings）
 ```
 
@@ -69,9 +70,10 @@ lib/
 - [x] プロジェクト雛形（pubspec / lint）
 - [x] テーマ（確定トークン Indigo×ライト → `ColorScheme`）
 - [x] ルーティング（go_router、S02〜S09の骨組み）
-- [x] Supabase 初期化＋匿名サインイン起動
+- [x] Supabase 初期化（匿名サインインは同期処理の中で行う）
 - [x] ローカル DB（Drift のテーブル・DAO・テスト）
-- [ ] Repository・Supabase 同期 ← 次バッチ
-- [ ] 各画面の中身（一覧→詳細→復習→…）
+- [x] Supabase 同期（起動時・アプリ復帰時・保存直後・引っ張って更新）
+- [x] ホーム一覧・手動追加・詳細（ブックマーク／削除）
+- [ ] 詳細の AI 解説・音声、音声入力、復習、設定
 
 詳細な残タスクは [`../docs/project-status.md`](../docs/project-status.md)。
