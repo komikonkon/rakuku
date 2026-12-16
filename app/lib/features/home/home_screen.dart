@@ -50,16 +50,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Row(
               children: [
-                ChoiceChip(
-                  label: const Text('すべて'),
+                FilterOption(
+                  label: 'すべて',
                   selected: !_bookmarkedOnly,
-                  onSelected: (_) => setState(() => _bookmarkedOnly = false),
+                  onSelected: () => setState(() => _bookmarkedOnly = false),
                 ),
                 const SizedBox(width: 8),
-                ChoiceChip(
-                  label: const Text('ブックマーク'),
+                FilterOption(
+                  label: '★ ブックマーク',
                   selected: _bookmarkedOnly,
-                  onSelected: (_) => setState(() => _bookmarkedOnly = true),
+                  onSelected: () => setState(() => _bookmarkedOnly = true),
                 ),
               ],
             ),
@@ -72,9 +72,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ? _EmptyList(bookmarkedOnly: _bookmarkedOnly)
                     : ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
                         itemCount: entries.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        separatorBuilder: (_, __) => const SizedBox(height: 10),
                         itemBuilder: (context, i) =>
                             _ItemTile(entry: entries[i]),
                       ),
@@ -85,16 +85,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 88, 12),
-          child: FilledButton.icon(
-            onPressed: () => context.goNamed('reviewConfig'),
-            icon: const Icon(Icons.school_outlined),
-            label: const Text('復習へ'),
-          ),
-        ),
-      ),
       floatingActionButton: FloatingActionButton(
         tooltip: 'アイテムを追加',
         onPressed: () => context.goNamed('add'),
@@ -104,6 +94,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
+/// 一覧の1行（モック: 英語＋★ / 意味 / 種別・ステータス）。
 class _ItemTile extends ConsumerWidget {
   const _ItemTile({required this.entry});
 
@@ -112,39 +103,58 @@ class _ItemTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final item = entry.item;
+    final meaning = entry.meaning;
     return Card(
       margin: EdgeInsets.zero,
-      child: ListTile(
-        contentPadding: const EdgeInsets.fromLTRB(16, 6, 4, 6),
-        title: Text(
-          item.sourceText,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Row(
-            children: [
-              SmallBadge(text: entry.status.label, color: entry.status.color),
-              const SizedBox(width: 6),
-              SmallBadge(text: item.itemType.label, color: AppColors.accent),
-            ],
-          ),
-        ),
-        trailing: IconButton(
-          tooltip: item.isBookmarked ? 'ブックマークを外す' : 'ブックマークする',
-          icon: Icon(
-            item.isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-            color: item.isBookmarked ? AppColors.primary : AppColors.muted,
-          ),
-          onPressed: () => ref
-              .read(itemRepositoryProvider)
-              .setBookmarked(item.itemId, bookmarked: !item.isBookmarked),
-        ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
         onTap: () => context.goNamed(
           'itemDetail',
           pathParameters: {'id': item.itemId},
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 8, 4, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      item.sourceText,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  BookmarkStar(
+                    bookmarked: item.isBookmarked,
+                    onPressed: () =>
+                        ref.read(itemRepositoryProvider).setBookmarked(
+                              item.itemId,
+                              bookmarked: !item.isBookmarked,
+                            ),
+                  ),
+                ],
+              ),
+              if (meaning != null && meaning.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(right: 10),
+                  child: Text(
+                    meaning,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style:
+                        const TextStyle(color: AppColors.muted, fontSize: 13),
+                  ),
+                ),
+              const SizedBox(height: 8),
+              ItemMeta(type: item.itemType, status: entry.status),
+            ],
+          ),
         ),
       ),
     );
@@ -164,7 +174,7 @@ class _EmptyList extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(24, 80, 24, 24),
       children: [
         Icon(
-          bookmarkedOnly ? Icons.bookmark_border : Icons.menu_book_outlined,
+          bookmarkedOnly ? Icons.star_border : Icons.menu_book_outlined,
           size: 48,
           color: AppColors.muted,
         ),

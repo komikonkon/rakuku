@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
 import '../../data/repositories/item_repository.dart';
 
-/// S04 アイテム追加（手動入力）。音声入力（S05）は後続。
+/// S04 アイテム追加（手動入力）。モックの「音声で追加」（S05）は後続。
+/// モーダル（ルーター側で fullscreenDialog）なので左上は ✕。
 ///
 /// 保存は端末 DB に即時。サーバへの送信は裏で同期する（オフラインでも保存できる）。
 class AddItemScreen extends ConsumerStatefulWidget {
@@ -43,6 +45,18 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          const Padding(
+            padding: EdgeInsets.only(bottom: 6),
+            child: Text(
+              'テキストで追加',
+              style: TextStyle(
+                color: AppColors.muted,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.5,
+              ),
+            ),
+          ),
           TextField(
             controller: _controller,
             autofocus: true,
@@ -50,7 +64,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
             maxLines: 4,
             textInputAction: TextInputAction.done,
             decoration: const InputDecoration(
-              hintText: '英単語やフレーズを入力（例: break the ice）',
+              hintText: '英単語・フレーズを入力／貼り付け',
             ),
             onChanged: (_) => setState(() {}),
             onSubmitted: (_) => _save(),
@@ -58,7 +72,7 @@ class _AddItemScreenState extends ConsumerState<AddItemScreen> {
           const SizedBox(height: 16),
           FilledButton(
             onPressed: _canSave ? _save : null,
-            child: const Text('保存'),
+            child: const Text('保存する'),
           ),
         ],
       ),
