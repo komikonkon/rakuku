@@ -50,7 +50,7 @@ flutter run -d emulator-5560 --dart-define-from-file=env.json --no-enable-impell
 adb -s emulator-5560 emu kill   # 使い終わったら停止（メモリ節約）
 ```
 
-## ディレクトリ構成（予定）
+## ディレクトリ構成
 
 ```
 lib/
