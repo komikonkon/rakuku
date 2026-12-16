@@ -74,9 +74,40 @@ ThemeData buildLightTheme() {
         borderSide: const BorderSide(color: AppColors.border),
       ),
     ),
-    chipTheme: const ChipThemeData(
-      backgroundColor: AppColors.background,
-      side: BorderSide(color: AppColors.border),
+    // モック: 未選択＝淡い地＋枠線＋ミュート文字、選択中＝Primary 塗り＋白文字（チェック印なし）
+    chipTheme: ChipThemeData(
+      backgroundColor: AppColors.surface,
+      selectedColor: AppColors.primary,
+      side: const BorderSide(color: AppColors.border),
+      showCheckmark: false,
+      shape: const StadiumBorder(),
+      // 選択中の白文字は各 ChoiceChip 側で指定する（テーマの状態別スタイルは
+      // 未選択時にも白で解決されることがあり、文字が見えなくなったため）。
+      labelStyle: const TextStyle(fontSize: 13, color: AppColors.muted),
+    ),
+    // モック: Primary の丸い FAB に白い ＋
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      backgroundColor: AppColors.primary,
+      foregroundColor: Colors.white,
+      shape: CircleBorder(),
+    ),
+    // モック: 下部タブ（一覧／復習／設定）。選択中は Primary・太字
+    bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+      backgroundColor: AppColors.surface,
+      selectedItemColor: AppColors.primary,
+      unselectedItemColor: AppColors.muted,
+      selectedLabelStyle: TextStyle(fontWeight: FontWeight.w700),
+      type: BottomNavigationBarType.fixed,
+      elevation: 0,
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.text,
+        backgroundColor: AppColors.background,
+        side: const BorderSide(color: AppColors.border),
+        minimumSize: const Size.fromHeight(46),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
     ),
   );
 }

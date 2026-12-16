@@ -8,7 +8,7 @@ import '../tables.dart';
 part 'items_dao.g.dart';
 
 /// items の読み書き。削除は墓石（deleted_at）で、読み取りは常に未削除の行だけを返す。
-@DriftAccessor(tables: [Items, ReviewStates])
+@DriftAccessor(tables: [Items, ReviewStates, Explanations])
 class ItemsDao extends DatabaseAccessor<AppDatabase> with _$ItemsDaoMixin {
   ItemsDao(super.attachedDatabase);
 
@@ -23,12 +23,13 @@ class ItemsDao extends DatabaseAccessor<AppDatabase> with _$ItemsDaoMixin {
     return query.watch();
   }
 
-  /// 一覧（新しい順）を学習状態つきで。学習状態がまだ無い行（同期の途中など）は null。
-  Stream<List<(ItemRow, ReviewStateRow?)>> watchItemsWithReview({
+  /// 一覧（新しい順）を学習状態・解説つきで。まだ無いもの（同期の途中・解説未生成）は null。
+  Stream<List<(ItemRow, ReviewStateRow?, ExplanationRow?)>> watchListRows({
     bool bookmarkedOnly = false,
   }) {
     final query = select(items).join([
       leftOuterJoin(reviewStates, reviewStates.itemId.equalsExp(items.itemId)),
+      leftOuterJoin(explanations, explanations.itemId.equalsExp(items.itemId)),
     ])
       ..where(items.deletedAt.isNull())
       ..orderBy([OrderingTerm.desc(items.createdAt)]);
@@ -38,10 +39,19 @@ class ItemsDao extends DatabaseAccessor<AppDatabase> with _$ItemsDaoMixin {
     return query.watch().map(
           (rows) => [
             for (final r in rows)
-              (r.readTable(items), r.readTableOrNull(reviewStates)),
+              (
+                r.readTable(items),
+                r.readTableOrNull(reviewStates),
+                r.readTableOrNull(explanations),
+              ),
           ],
         );
   }
+
+  /// アイテムの学習状態の監視（詳細画面用）。
+  Stream<ReviewStateRow?> watchReviewState(String itemId) =>
+      (select(reviewStates)..where((t) => t.itemId.equals(itemId)))
+          .watchSingleOrNull();
 
   /// 1件取得（削除済みは null）。
   Future<ItemRow?> findById(String itemId) => (select(items)
