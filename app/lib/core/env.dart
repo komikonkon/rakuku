@@ -9,7 +9,8 @@ class Env {
   const Env._();
 
   static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-  static const String supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+  static const String supabaseAnonKey =
+      String.fromEnvironment('SUPABASE_ANON_KEY');
 
   /// Supabase 接続情報が揃っているか。未設定でもアプリは起動できる
   /// （ローカルでUI確認するため）。揃っていない場合は接続系を初期化しない。

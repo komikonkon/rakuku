@@ -13,17 +13,8 @@ Future<void> main() async {
       url: Env.supabaseUrl,
       publishableKey: Env.supabaseAnonKey,
     );
-
-    // 匿名スタート（要件 §5.6）: セッションが無ければ匿名サインイン。
-    // オフライン等で失敗してもアプリは起動する（同期は後続で）。
-    final auth = Supabase.instance.client.auth;
-    if (auth.currentSession == null) {
-      try {
-        await auth.signInAnonymously();
-      } catch (_) {
-        // ネットワーク不通など。後続の同期処理でリトライする想定。
-      }
-    }
+    // 匿名スタート（要件 §5.6）は同期処理が行う（SyncRemote.ensureSignedIn）。
+    // ここで待つとオフライン時に起動が通信タイムアウトまで止まるため、起動は待たせない。
   }
 
   runApp(const ProviderScope(child: RakukuApp()));

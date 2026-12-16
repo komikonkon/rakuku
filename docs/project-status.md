@@ -5,16 +5,17 @@
 > 進捗の正本はこのファイル（リポジトリ）に置く。
 > 関連: [要件定義書](./requirements.md) ／ [詳細設計](./design/architecture-layers.md)
 
-- **最終更新**: 2026-12-12
+- **最終更新**: 2026-12-15
 - **引き継ぎ書**: [handoff.md](./handoff.md)（クラウド→ローカルセッション移行）
 
 ---
 
 ## 現在地
 
-**フェーズ2：ローカルでビルド・起動まで確認済み → 次はデータ層**（2026-12-12）
+**フェーズ2：データ層と同期が完成 → 次は詳細画面の中身（AI 解説）と復習**（2026-12-15）
 
-- Flutter 3.50.3 で `flutter analyze` 指摘0・`flutter test` 通過・Android エミュレーターで起動確認（ホーム/復習/詳細の遷移、匿名サインイン）
+- 端末 DB（Drift）⇔ Supabase の同期（push / pull・LWW・墓石）を実装。ホーム一覧・手動追加・詳細（ブックマーク／削除）が実データで動く
+- エミュレーターで確認済み：保存がサーバに届く／サーバの変更が端末に届く／オフラインで保存・削除 → 復帰後の同期でサーバに反映
 - アプリの API キーは **publishable（`sb_publishable_...`）に確定**
 
 ---
@@ -48,7 +49,7 @@
 | フェーズ | 内容 | 状態 |
 |---|---|---|
 | 1. 基盤 | DBスキーマ・RLS・Supabase Auth(匿名)・keepalive | ✅ ほぼ完了（Google/Edgeは各実装段で） |
-| 2. アプリ骨組み | Flutter初期化・テーマ(ColorScheme)・supabase接続・データ層 | ▶ 進行中（バッチ1完了＋ローカルビルド/起動確認済み。次：データ層） |
+| 2. アプリ骨組み | Flutter初期化・テーマ(ColorScheme)・supabase接続・データ層 | ✅ ほぼ完了（データ層・同期・一覧/追加/詳細の基本まで） |
 | 3. 機能実装 | 保存→一覧→詳細(AI解説/TTS)→復習→ブックマーク→設定/認証昇格 | 未 |
 | 4. 仕上げ | テスト・CI・ベータ配信 | 未 |
 
@@ -89,10 +90,12 @@
 ### フェーズ2 残タスク
 - [x] 主要依存のメジャー更新（2026-12-12）：Riverpod 3.5 / go_router 18.2 / flutter_lints 6。drift を 2.36+（sqlite3 3.x が SQLite を同梱）に上げ、EOL の `sqlite3_flutter_libs` を削除
 - [x] **削除の同期方式を決定 → 案A（墓石 `deleted_at`）**（2026-12-12）。設計: [sync.md](./design/sync.md)
-- [ ] **マイグレーション `20261212120000_soft_delete.sql` を Supabase に適用**（items / collections に `deleted_at`、差分 pull 用インデックス）— 同期実装の前までに
+- [x] **マイグレーション `20261212120000_soft_delete.sql` を Supabase に適用**（2026-12-15、MCP の apply_migration。items / collections に `deleted_at`、差分 pull 用インデックス4本）。※これ以前のマイグレーションは SQL Editor で適用したため、Supabase のマイグレーション履歴にはこの1件だけが載っている
 - [x] データ層：Driftスキーマ（サーバと同型＋同期用列）＋列挙型＋DAO＋テスト（2026-12-12）
-- [ ] Repository（Item/Explanation/Review/Auth）＋ Supabase同期（LWW）
-- [ ] 各画面の実装（一覧→詳細→復習→ブックマーク→設定）
+- [x] Supabase 同期 `SyncService`（push / pull・LWW・墓石・差分カーソル）＋ `ItemRepository`（2026-12-15）。匿名サインインは起動を待たせず同期処理の中で行う
+- [ ] Repository の残り（Explanation：生成依頼 / Review：出題・結果保存 / Auth：Google 昇格）
+- [x] 画面：ホーム一覧（ステータスバッジ・ブックマーク絞り込み・引っ張って同期・同期状態表示）、手動追加（S04）、詳細（ブックマーク・削除確認）
+- [ ] 画面の残り：詳細の AI 解説・音声、音声入力（S05）、復習（S06〜S08）、設定（S09）
 - [x] アプリが使うAPIキー確認 → publishable で確定
 - [x] ローカルでビルド・起動（Flutter 3.50.3。`material_ui` 移行・ルートのネスト化・ja ロケール。手順と注意は `app/README.md`）
 - [ ] （後で）プラットフォーム固有設定：STT/TTS権限・共有受け取り・ディープリンク（gitignore解除して個別コミット）

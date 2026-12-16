@@ -50,8 +50,7 @@ class Items extends Table with SyncTracked {
       text().map(const WireEnumConverter(InputMethod.values))();
   TextColumn get sourceUrl => text().nullable()();
   TextColumn get sourceApp => text().nullable()();
-  BoolColumn get isBookmarked =>
-      boolean().withDefault(const Constant(false))();
+  BoolColumn get isBookmarked => boolean().withDefault(const Constant(false))();
   TextColumn get genStatus =>
       text().map(const WireEnumConverter(GenStatus.values))();
   DateTimeColumn get createdAt => dateTime()();
@@ -68,9 +67,8 @@ class Items extends Table with SyncTracked {
 @DataClassName('ExplanationRow')
 class Explanations extends Table {
   TextColumn get explanationId => text()();
-  TextColumn get itemId => text()
-      .unique()
-      .references(Items, #itemId, onDelete: KeyAction.cascade)();
+  TextColumn get itemId =>
+      text().unique().references(Items, #itemId, onDelete: KeyAction.cascade)();
   TextColumn get meaning => text().nullable()();
   TextColumn get coreImage => text().nullable()();
   TextColumn get nuance => text().nullable()();
@@ -104,9 +102,8 @@ class Audios extends Table {
 @DataClassName('ReviewStateRow')
 class ReviewStates extends Table with SyncTracked {
   TextColumn get reviewStateId => text()();
-  TextColumn get itemId => text()
-      .unique()
-      .references(Items, #itemId, onDelete: KeyAction.cascade)();
+  TextColumn get itemId =>
+      text().unique().references(Items, #itemId, onDelete: KeyAction.cascade)();
   TextColumn get userId => text().nullable()();
   TextColumn get status =>
       text().map(const WireEnumConverter(ReviewStatus.values))();
