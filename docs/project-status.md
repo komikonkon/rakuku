@@ -5,8 +5,7 @@
 > 進捗の正本はこのファイル（リポジトリ）に置く。
 > 関連: [要件定義書](./requirements.md) ／ [詳細設計](./design/architecture-layers.md)
 
-- **最終更新**: 2026-12-15
-- **引き継ぎ書**: [handoff.md](./handoff.md)（クラウド→ローカルセッション移行）
+- **最終更新**: 2026-12-16
 
 ---
 
@@ -55,29 +54,40 @@
 
 ---
 
-## ブランチ運用の不整合・注意（branchリネーム起因 / 2026-06-04）
+## 運用メモ（ハマりどころ）
 
-デフォルトブランチを `claude/rakuku-app-requirements-CawyG` → `main` にリネームし、
-そのままだと環境のgitプロキシが `main` へのpushを **403** で拒否したため、
-「**main維持＋作業ブランチ `claude/rakuku-app-requirements-CawyG` 運用**」に変更した。それに伴う事項：
+> 2026-12-12 のクラウド → ローカル移行時の引き継ぎ書（handoff.md）から、今も有効な情報を移したもの。引き継ぎ自体は完了済み。
 
-### 要対応
-- [x] **main へ作業ブランチを取り込む**：`claude/rakuku-app-requirements-CawyG`（最新）→ `main` を**常設PRでマージ**。これをしないと `main` が古いまま（現状 `project-status.md` 等が main 未反映）。
-- [x] **常設PRの作成**（PR #1 としてマージ済み）
-- [x] **ローカル移行後の運用を決定**：`main`・`develop` はリポジトリルールで PR 必須。作業は **短命の feature ブランチ → PR → main** で行う。`keepalive/heartbeat` は keepalive ワークフロー専用なので消さない
-- [ ] **プレビューURLの基準を main に**：共有用の githack/htmlpreview リンクは将来 `main` 参照に統一（例 `.../komikonkon/Rakuku/main/prototype/index.html`）。リポジトリ内にハードコードは無いので、次に共有する時に差し替えればよい。
+### Supabase
+| 項目 | 値・注意 |
+|---|---|
+| project ref | `hmfznkvfburqwklhoqav`（`https://hmfznkvfburqwklhoqav.supabase.co`）／ ap-south-1 / Free / Postgres 17 |
+| 新しいテーブル | **「Automatically expose new tables」が OFF**。テーブルを作ったら **`GRANT` を必ず付ける**（無いと PostgREST から 401。例: `supabase/migrations/20260604130000_grants.sql`）。列の追加だけなら不要 |
+| API キー | アプリは publishable（`sb_publishable_...`）。**JWT ではない**ので `Authorization: Bearer` に入れると 401。keepalive ワークフローだけ Legacy anon JWT（Secret `SUPABASE_ANON_KEY`）を使う |
+| ID | DB の既定値は v4 フォールバック（`pg_uuidv7` 無し）。**ID は端末（Dart）で UUIDv7 を生成**する |
+| RLS | 全テーブル ON。explanations / audios は items 経由で本人判定 |
+| マイグレーション履歴 | keepalive / initial_schema / grants の3本は SQL Editor で手動適用したため、Supabase の履歴には載っていない。soft_delete 以降は MCP の apply_migration で適用（履歴に載る） |
 
-### 確認済み・問題なし
-- ✅ **cron/keepalive**：ワークフローはブランチ名をハードコードしておらず、cronは**デフォルトブランチ（=main）**で実行。main に最終版ワークフロー（Legacy anon JWT・GRANT反映）が入っているため正常稼働。
-- ✅ **ブランチ名のハードコード無し**：リポジトリ内（docs/workflows/prototype）に `claude/rakuku-app-requirements-CawyG` の直接参照は0件。
-- ✅ **Secrets**（`SUPABASE_URL`/`SUPABASE_ANON_KEY`）はリポジトリ単位でブランチ非依存。
+### GitHub
+- リポジトリは **`komikonkon/rakuku`（小文字）**。旧名 `Rakuku` はリダイレクトされる
+- リポジトリルール **`main&develop`**：`main` は PR 経由でのみ変更・削除/force-push 禁止。admin は例外扱い（bypass）でマージできる。`develop` ブランチは使っていない（ルールの対象に名前があるだけ）
+- 作業は **短命の feature ブランチ → PR → main**。使い終わったブランチは削除する
+- Secrets：`SUPABASE_URL` / `SUPABASE_ANON_KEY`（Legacy anon JWT。keepalive 用）
+- 2026-06-04 にデフォルトブランチを `claude/rakuku-app-requirements-CawyG` → `main` にリネームし、クラウド期間中はその作業ブランチ＋常設 PR #1 で運用していた。PR #1 マージ後、作業ブランチは 2026-12-16 に削除済み
+- クラウド環境で作ったコミットは GitHub 上で "Unverified"（署名鍵が無かっただけ。履歴・コードに影響なし）
 
-### 既知の別件（rename無関係）
-- コミットの "Unverified" バッジ … 署名鍵がこの環境に無いだけ。履歴・コードに影響なし。必要なら後日対応。
+### keepalive（`.github/workflows/supabase-keepalive.yml`）
+- 毎日 06:00 UTC に Supabase へ ping（リトライ付き）。無料枠の一時停止対策
+- 自分自身を再有効化し、最終 push から45日経っていたら **`keepalive/heartbeat`** ブランチにハートビートコミット（GitHub の「60日無活動」でワークフローが止まる対策。2026-08-06 に実際に止まった）。**このブランチは消さない**（消しても次回自動で作り直される）
+- 手動実行の `force_heartbeat` 入力で、日数に関係なくハートビートを試せる
+- 定番の `gautamkrishnar/keepalive-workflow` は GitHub に無効化されていたため使わず自前実装
+
+### その他
+- 共有用プレビュー（githack / htmlpreview）のリンクは、次に共有するときに `main` 参照へ差し替える（リポジトリ内にハードコードは無い）
 
 ---
 
-## 技術選定（フェーズ2入口で確定する）
+## 技術選定
 
 | 項目 | 採用 | 状態 |
 |---|---|---|

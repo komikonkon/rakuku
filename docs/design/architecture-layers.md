@@ -5,21 +5,23 @@
 > 関連: [システム構成図](../architecture.md) ／ [ER図](../er-diagram.md) ／ [要件定義書](../requirements.md)
 
 - **対象**: Rakuku MVP（Flutter + Supabase）
-- **最終更新**: 2026-06-04
+- **最終更新**: 2026-12-16
 
 ---
 
-## 0. 技術選定（フェーズ2で確定）
+## 0. 技術選定（確定）
 
-| 項目 | 採用（推奨） | 備考 |
+| 項目 | 採用 | 備考 |
 |---|---|---|
-| 状態管理 | **Riverpod**（推奨） | 画面状態・依存注入を一元化。Bloc等も可 |
-| ローカルDB | **Drift（SQLite）**（推奨） | offline-first。サーバと同型のテーブルを持ち同期 |
+| 状態管理 | **Riverpod**（3.x） | 画面状態・依存注入を一元化 |
+| ローカルDB | **Drift（SQLite）** | offline-first。サーバと同型のテーブルを持ち同期 |
+| ルーティング | **go_router** | 各画面はホームの子ルート（Android の戻る操作のため） |
+| UI | **`material_ui`** | Flutter 3.47 で `flutter/material.dart` が非推奨になったための後継 |
 | バックエンドSDK | `supabase_flutter` | Auth / PostgREST / Edge Functions |
 | ID生成 | UUIDv7（`uuid` パッケージ） | クライアント生成（§ER） |
 | 音声 | 端末TTS（`flutter_tts`）/ STT（`speech_to_text`） | `AudioClient` 抽象で将来クラウドTTSへ |
 
-> Riverpod / Drift は推奨。最終決定はフェーズ2入口で行う（未確定）。
+> 2026-12-12 に確定。バージョンは `app/pubspec.yaml` を参照。
 
 ---
 
@@ -87,7 +89,8 @@ flowchart TD
 | `ExplanationRepository` | 解説の取得・生成依頼・保存 | `getByItem(itemId)`, `generate(itemId)`（AiClient経由） |
 | `ReviewRepository` | 出題対象取得・結果保存 | `buildSession({count,bookmarkedOnly})`, `submitResult(ReviewResult)` |
 | `AuthRepository` | 匿名開始・Google昇格・状態 | `ensureAnonymous()`, `signInWithGoogle()`, `currentUser` |
-| `SyncService` | ローカル↔リモート同期（LWW・墓石。[同期設計](./sync.md)） | `pushPending()`, `pullChanges()`, `onConnectivityRestored()` |
+| `SyncService` | ローカル↔リモート同期（LWW・墓石。[同期設計](./sync.md)） | `sync()`（= サインイン確認 → `pushPending()` → `pullChanges()`） |
+| `SyncController` | 同期の実行窓口。同時に1本だけ走らせ、状態（同期中・失敗など）を画面に出す | `sync()`（起動時・復帰時・保存直後・引っ張って更新で呼ぶ） |
 
 ### 抽象クライアント（差し替え可能）
 | インターフェース | 実装（MVP） | 将来 |
@@ -105,7 +108,7 @@ flowchart TD
 
 ---
 
-## 3. 想定ディレクトリ構成（案）
+## 3. ディレクトリ構成（domain/review・data/clients・features/share は未作成）
 
 ```
 lib/
@@ -117,11 +120,13 @@ lib/
     review/            # 判定・出題順・タイプ強制ロジック
   data/
     local/             # Drift(テーブル/DAO)
-    remote/            # Supabase DataSource
+    remote/            # Supabase との送受信（SyncRemote）
+    sync/              # SyncService / SyncController（同期）
     repositories/      # *Repository 実装
     clients/           # AiClient / AudioClient / StorageClient
   features/
     home/ detail/ add/ review/ settings/ share/   # 画面＋Controller
+    common/            # 画面共通の部品（ステータスバッジ等）
 supabase/
   migrations/          # DDL（本リポジトリ既存）
   functions/           # Edge Functions（生成）
